@@ -254,7 +254,7 @@
 <script src="lib/lottie_light.min.js"></script>
 <script src="anim/file.js"></script>
 <script>
-  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const REDUCED = false;
   const ARTS = [...document.querySelectorAll('.svg-hero')];
   const isShown = (el) => el.offsetParent !== null;   // display:none 的那一版不處理
 
