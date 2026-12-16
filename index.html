@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOUZUI – Hero (1216)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700&display=swap" rel="stylesheet">
+<!--
+  1216 版修改紀錄
+  ■ 版面切換：螢幕寬度 < 768px → 手機排版（Figma「hero_mobile」）；≥ 768px → 電腦排版（Figma「Hero_PC」）。
+  ■ 電腦排版：寬度隨視窗變化（768～1440），上下 padding 75px，插畫（515.45 × 255.7）置中，下方 23.5px 接 quote（一行）。
+  ■ 手機排版：寬度隨螢幕變化（最窄 320），padding 30px，直式插畫（259.61 × 441.41）與 quote 間隔 40px，
+    quote 三行直排、行距 7px，高度至少 777px，內容置中。手機版素材在 assets/mobile/。
+  ■ 共用：點「INFORMATION」切換 Before（字母散亂）／ After（排整齊），Ease out 0.3 秒；
+    每次切回 Before 都重新隨機旋轉、上下錯位（字母大小不變）；文字可以框選。
+  ■ 插畫效果（兩種排版都有）：icon 擺動、light 旋轉、icon 與 eye 跟著滑鼠（手機上是手指）移動、
+    虛線流動、遮線剪影、file 的 Lottie 動畫、點 file 收合 icon。
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  img {
+    display: block; max-width: none;
+    -webkit-user-select: none; user-select: none; /* 不能被反白選取 */
+    -webkit-user-drag: none;                       /* 不能被拖曳出去 */
+    pointer-events: none;                          /* 不能右鍵另存 */
+  }
+
+  /* ════════ Hero 外框 ════════ */
+  .hero {
+    width: 100%;
+    margin: 0 auto;
+    background: #E5E5E5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+  }
+  /* 電腦排版（≥ 768）：最寬 1440，灰底不超出 1440 */
+  @media (min-width: 768px) {
+    .hero { max-width: 1440px; padding: 75px 0; gap: 23.5px; }
+    .svg-hero--mobile { display: none; }
+  }
+  /* 手機排版（< 768）：最窄 320，高度至少 777 */
+  @media (max-width: 767.98px) {
+    .hero { min-width: 320px; min-height: 777px; padding: 30px; gap: 40px; }
+    .svg-hero--pc { display: none; }
+  }
+
+  /* ════════ 插畫區 ════════ */
+  .svg-hero { position: relative; flex: none; }
+  .svg-hero--pc     { width: 515.45px; height: 255.7px; }    /* Figma：svg_hero */
+  .svg-hero--mobile { width: 259.61px; height: 441.41px; }   /* Figma：svg_hero_vertical */
+  .svg-hero .a, .svg-hero .pad { position: absolute; }
+  .svg-hero .fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .svg-hero .pad > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* icon 圖層：每個物件以自身中心左右輕擺 ±8° */
+  .icon {
+    transform-origin: center;
+    animation: sway var(--dur, 2.6s) ease-in-out var(--delay, 0s) infinite;
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(0deg); }
+    25%      { transform: rotate(-8deg); }
+    75%      { transform: rotate(8deg); }
+  }
+  /* ghost 的 light 圖層：以自身中心持續順時針旋轉 */
+  .spin { transform-origin: center; animation: spin 6s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* connect_line：#C6C6C6、2px、約 11.2px 的虛線，持續往 file 中心流動 */
+  .links {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .links line {
+    stroke: #C6C6C6;
+    stroke-width: 2;
+    stroke-miterlimit: 10;
+    stroke-dasharray: 11.2 11.2;
+    stroke-dashoffset: 5.6;
+    animation: dash-flow 1.2s linear infinite;
+  }
+  @keyframes dash-flow { from { stroke-dashoffset: 5.6; } to { stroke-dashoffset: -16.8; } }
+
+  /* file 的 Lottie 動畫容器與點擊區 */
+  .file-anim { pointer-events: none; }
+  .file-anim svg { display: block; }
+  .file-hit {
+    background: none; border: 0; padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .file-hit:focus { outline: none; }
+  .file-hit:focus-visible { outline: 2px dashed #C6C6C6; outline-offset: 4px; }
+
+  /* icon 底下的同形剪影：把 icon 加粗後填成背景色，遮住穿過 icon 的連線 */
+  .halo { filter: url(#halo); }
+
+  /* 帽子的遮色片（直接內嵌，避免直接開檔時被瀏覽器擋下） */
+  .hat-mask {
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    mask-mode: alpha; mask-clip: no-clip; mask-composite: intersect;
+  }
+  .hat-mask--pc {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='53.77' height='53.91' viewBox='0 0 53.77 53.91'%3E%3Cpath d='M53.77 27.73L29.16 53.91L0 31.67L29.78 0L53.77 27.73Z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='53.77' height='53.91' viewBox='0 0 53.77 53.91'%3E%3Cpath d='M53.77 27.73L29.16 53.91L0 31.67L29.78 0L53.77 27.73Z' fill='black'/%3E%3C/svg%3E");
+    -webkit-mask-position: -17.497px -16.087px; mask-position: -17.497px -16.087px;
+    -webkit-mask-size: 53.77px 53.91px; mask-size: 53.77px 53.91px;
+  }
+  .hat-mask--mobile {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='53.86' height='53.87' viewBox='0 0 53.86 53.87'%3E%3Cpath d='M53.86 28.46L28.45 53.87L0 30.74L30.74 0L53.86 28.46Z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='53.86' height='53.87' viewBox='0 0 53.86 53.87'%3E%3Cpath d='M53.86 28.46L28.45 53.87L0 30.74L30.74 0L53.86 28.46Z' fill='black'/%3E%3C/svg%3E");
+    -webkit-mask-position: -16.779px -16.788px; mask-position: -16.779px -16.788px;
+    -webkit-mask-size: 53.86px 53.87px; mask-size: 53.86px 53.87px;
+  }
+
+  /* ════════ quote：Let's organize ／ INFORMATION ／ together! ════════ */
+  .quote {
+    --t: 0.3s cubic-bezier(0, 0, 0.58, 1);   /* Figma 原型設定：Ease out、0.3 秒 */
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Barlow", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000;
+    white-space: nowrap;
+    text-align: center;
+    -webkit-user-select: text; user-select: text;   /* 文字可以框選（插畫維持不能選） */
+    cursor: text;
+  }
+  /* 電腦排版：一行，After 間距 10px、Before 15px；固定高度讓切換時版面不跳動 */
+  @media (min-width: 768px) {
+    .quote { flex-direction: row; height: 28px; gap: 10px; transition: gap var(--t); }
+    .quote.is-before { gap: 15px; }
+  }
+  /* 手機排版：三行直排，行距 7px */
+  @media (max-width: 767.98px) {
+    .quote { flex-direction: column; gap: 7px; }
+  }
+
+  .info {
+    display: inline-block;   /* 不用 flex：複製文字時字母之間才不會多出空格 */
+    color: #FF9045;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .info:focus { outline: none; }
+  .info:focus-visible { outline: 2px dashed #FF9045; outline-offset: 6px; border-radius: 2px; }
+
+  .info .ch {
+    display: inline-block;
+    vertical-align: top;     /* 每行維持 24px 高 */
+    margin: 0;
+    transform: none;
+    transition: margin var(--t), transform var(--t);
+  }
+  /* Before：字母之間 8.5px，各自套用隨機的位移／旋轉（由程式寫入 --x --y --r；字母大小不變） */
+  .is-before .info .ch {
+    margin: 0 4.25px;
+    transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .icon, .spin, .links line { animation: none; }
+    .quote, .info .ch { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 剪影濾鏡：取 icon 的形狀 → 往外加粗 4px → 填成 hero 背景色 #E5E5E5 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="halo" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="thick"/>
+    <feFlood flood-color="#E5E5E5"/>
+    <feComposite in2="thick" operator="in"/>
+  </filter>
+</svg>
+
+<section class="hero" aria-label="Let’s organize information together!">
+
+  <!-- ══ 電腦排版插畫（Figma：svg_hero，515.45 × 255.7）；螢幕 ≥ 768 才顯示 ══ -->
+  <div class="svg-hero svg-hero--pc">
+    <svg class="links" aria-hidden="true"></svg>
+
+    <!-- icon（* # × & 往滑鼠反方向移動） -->
+    <!-- * --><div class="a icon" data-reverse style="left:175.76px; top:49.9px; width:24.91px; height:24.91px; --dur:2.4s; --delay:-0.3s"><div class="pad" style="inset:-2.2% -6.37% -6.39% -2.2%"><img src="assets/x2a.svg" alt=""></div></div>
+    <!-- & --><div class="a icon" data-reverse style="left:481.9px; top:116.02px; width:33.548px; height:48.348px; --dur:2.9s; --delay:-1.6s"><div class="pad" style="inset:-7.24% -4.29% -2.98% -10.44%"><img src="assets/x26.svg" alt=""></div></div>
+    <!-- × --><div class="a icon" data-reverse style="left:432.79px; top:45.97px; width:18.42px; height:18.43px; --dur:2.2s; --delay:-0.9s"><div class="pad" style="inset:-13.42% -13.44%"><img src="assets/x.svg" alt=""></div></div>
+    <!-- → --><div class="a icon" style="left:234.49px; top:28.86px; width:21.74px; height:21.75px; --dur:3.1s; --delay:-2.2s"><div class="pad" style="inset:-16.09% -16.1% -6.64% -6.65%"><img src="assets/x2dx3e.svg" alt=""></div></div>
+    <!-- % --><div class="a icon" style="left:147.32px; top:105.31px; width:43.79px; height:38.89px; --dur:2.7s; --delay:-1.1s"><div class="pad" style="inset:-4.73% -7.99%"><img src="assets/x25.svg" alt=""></div></div>
+    <!-- ? --><div class="a icon" style="left:359.99px; top:12.86px; width:42.145px; height:47.025px; --dur:3.2s; --delay:-0.5s"><div class="pad" style="inset:-8.51% 0 0 -9.49%"><img src="assets/x3f.svg" alt=""></div></div>
+    <!-- ! --><div class="a icon" style="left:452.51px; top:62.21px; width:35.46px; height:35.77px; --dur:2.0s; --delay:-1.4s"><div class="pad" style="inset:-8.9% -8.97% 0 0"><img src="assets/x21.svg" alt=""></div></div>
+    <!-- # --><div class="a icon" data-reverse style="left:290.05px; top:0; width:46.42px; height:44.41px; --dur:2.5s; --delay:-1.9s"><div class="pad" style="inset:-3.84% -2.27%"><img src="assets/x23.svg" alt=""></div></div>
+
+    <!-- file：Lottie 動畫（179 × 173），對齊 Figma 的 file 圖層位置 -->
+    <div class="a file-anim" style="left:232.59px; top:80.51px; width:179px; height:173px"></div>
+    <button class="a file-hit" type="button" aria-pressed="false" aria-label="把符號收進檔案" style="left:236.88px; top:85.01px; width:169.2px; height:161.04px"></button>
+
+    <!-- ghost（側面造型） -->
+    <div class="a spin" style="left:181.92px; top:163.06px; width:41.53px; height:41.53px"><img class="fill" src="assets/light.svg" alt=""></div>
+    <div class="a" style="left:0; top:144.23px; width:142.15px; height:111.47px"><div class="pad" style="inset:0 0 -0.95% 0"><img src="assets/body.svg" alt=""></div></div>
+    <div class="a" style="left:19.54px; top:116.32px; width:53.77px; height:53.91px"><img class="fill" src="assets/hat_vector.svg" alt=""></div>
+    <div class="a hat-mask hat-mask--pc" style="left:37.04px; top:132.41px; width:41.812px; height:43.707px"><img class="fill" src="assets/hat_group.svg" alt=""></div>
+    <div class="a" style="left:40.63px; top:135.87px; width:39.66px; height:41.69px"><img class="fill" src="assets/hat_vector1.svg" alt=""></div>
+    <div class="a" style="left:142.15px; top:200.36px; width:41.98px; height:54.12px"><img class="fill" src="assets/hand.svg" alt=""></div>
+    <div class="a eye" style="left:98.67px; top:181.79px; width:24.95px; height:18.71px"><img class="fill" src="assets/eye.svg" alt=""></div>
+    <div class="a" style="left:168.25px; top:181.23px; width:36.786px; height:38.473px"><img class="fill" src="assets/wand.svg" alt=""></div>
+  </div>
+
+  <!-- ══ 手機排版插畫（Figma：svg_hero_vertical，259.61 × 441.41）；螢幕 < 768 才顯示 ══ -->
+  <div class="svg-hero svg-hero--mobile">
+    <svg class="links" aria-hidden="true"></svg>
+
+    <!-- icon（* # + & 往手指／滑鼠反方向移動） -->
+    <!-- * --><div class="a icon" data-reverse style="left:11.83px; top:38.9px; width:24.91px; height:24.91px; --dur:2.4s; --delay:-0.3s"><div class="pad" style="inset:-2.2% -6.38% -6.38% -2.2%"><img src="assets/x2a.svg" alt=""></div></div>
+    <!-- & --><div class="a icon" data-reverse style="left:226.04px; top:81.14px; width:33.568px; height:48.34px; --dur:2.9s; --delay:-1.6s"><div class="pad" style="inset:-7.24% -4.29% -2.98% -10.43%"><img src="assets/x26.svg" alt=""></div></div>
+    <!-- + --><div class="a icon" data-reverse style="left:191.21px; top:22.32px; width:18.42px; height:18.42px; --dur:2.2s; --delay:-0.9s"><div class="pad" style="inset:-13.44%"><img src="assets/x.svg" alt=""></div></div>
+    <!-- → --><div class="a icon" style="left:60.38px; top:59.1px; width:21.75px; height:21.75px; --dur:3.1s; --delay:-2.2s"><div class="pad" style="inset:-16.09% -16.09% -6.64% -6.64%"><img src="assets/x2dx3e.svg" alt=""></div></div>
+    <!-- % --><div class="a icon" style="left:0; top:90.63px; width:43.79px; height:38.89px; --dur:2.7s; --delay:-1.1s"><div class="pad" style="inset:-4.73% -7.99%"><img src="assets/x25.svg" alt=""></div></div>
+    <!-- ? --><div class="a icon" style="left:72.73px; top:0; width:42.135px; height:47.025px; --dur:3.2s; --delay:-0.5s"><div class="pad" style="inset:-8.51% 0 0 -9.5%"><img src="assets/x3f.svg" alt=""></div></div>
+    <!-- ! --><div class="a icon" style="left:190.26px; top:60px; width:35.47px; height:35.77px; --dur:2.0s; --delay:-1.4s"><div class="pad" style="inset:-8.9% -8.97% 0 0"><img src="assets/x21.svg" alt=""></div></div>
+    <!-- # --><div class="a icon" data-reverse style="left:125.65px; top:34.67px; width:46.41px; height:44.42px; --dur:2.5s; --delay:-1.9s"><div class="pad" style="inset:-3.84% -2.27%"><img src="assets/x23.svg" alt=""></div></div>
+
+    <!-- file：Lottie 動畫，和電腦版一樣對齊 file 圖層（往左上 4.29 / 4.5px） -->
+    <div class="a file-anim" style="left:38.95px; top:124.62px; width:179px; height:173px"></div>
+    <button class="a file-hit" type="button" aria-pressed="false" aria-label="把符號收進檔案" style="left:43.24px; top:129.12px; width:169.2px; height:161.04px"></button>
+
+    <!-- ghost（正面造型） -->
+    <div class="a" style="left:80.33px; top:331.16px; width:94.77px; height:110.25px"><img class="fill" src="assets/mobile/body.svg" alt=""></div>
+    <div class="a" style="left:175.1px; top:387.29px; width:41.98px; height:54.12px"><img class="fill" src="assets/mobile/hand_r.svg" alt=""></div>
+    <div class="a" style="left:38.36px; top:387.28px; width:41.98px; height:54.13px"><img class="fill" src="assets/mobile/hand_l.svg" alt=""></div>
+    <div class="a" style="left:73.94px; top:425.92px; width:107.56px; height:7.92px"><div class="pad" style="inset:-13.39% -0.99%"><img src="assets/mobile/ground.svg" alt=""></div></div>
+    <div class="a eye" style="left:115.25px; top:350.68px; width:24.95px; height:12.48px"><img class="fill" src="assets/mobile/eye.svg" alt=""></div>
+    <div class="a spin" style="left:212.7px; top:349.75px; width:41.53px; height:41.53px"><img class="fill" src="assets/light.svg" alt=""></div>
+    <div class="a" style="left:1.45px; top:352.88px; width:53.86px; height:53.87px"><img class="fill" src="assets/mobile/hat_vector.svg" alt=""></div>
+    <div class="a hat-mask hat-mask--mobile" style="left:18.23px; top:369.67px; width:42.78px; height:42.78px"><img class="fill" src="assets/mobile/hat_group.svg" alt=""></div>
+    <div class="a" style="left:21.78px; top:373.21px; width:40.68px; height:40.69px"><img class="fill" src="assets/mobile/hat_vector1.svg" alt=""></div>
+    <div class="a" style="left:199.05px; top:367.91px; width:36.782px; height:38.497px"><img class="fill" src="assets/wand.svg" alt=""></div>
+  </div>
+
+  <!-- quote（兩種排版共用）。點 INFORMATION 切換 Before ／ After -->
+  <p class="quote is-before">
+    <span>Let’s organize</span>
+    <span class="info" role="button" tabindex="0" aria-pressed="false" aria-label="INFORMATION（點擊整理文字）"><span class="ch">I</span><span class="ch">N</span><span class="ch">F</span><span class="ch">O</span><span class="ch">R</span><span class="ch">M</span><span class="ch">A</span><span class="ch">T</span><span class="ch">I</span><span class="ch">O</span><span class="ch">N</span></span>
+    <span>together!</span>
+  </p>
+</section>
+
+<!-- Lottie 播放程式（lottie-web 5.12.2 light，存在本機）與 file 動畫資料 -->
+<script src="lib/lottie_light.min.js"></script>
+<script src="anim/file.js"></script>
+<script>
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ARTS = [...document.querySelectorAll('.svg-hero')];
+  const isShown = (el) => el.offsetParent !== null;   // display:none 的那一版不處理
+
+  // ── quote：INFORMATION 的 Before ／ After 切換 ──
+  (function () {
+    const quote = document.querySelector('.quote');
+    const btn = quote.querySelector('.info');
+    const letters = [...btn.querySelectorAll('.ch')];
+    const rand = (min, max) => min + Math.random() * (max - min);
+
+    // 散亂但看得出字義：旋轉 12°～38°（約 1/4 接近正立 ±6°），不會連續 3 個字往同一邊倒；
+    // 上下錯位 ±7px、左右微移 ±2px（不縮放）
+    function scatter() {
+      let lastSign = 0, run = 0;
+      letters.forEach((el) => {
+        let r;
+        if (Math.random() < 0.25) {
+          r = rand(-6, 6);
+        } else {
+          let sign = Math.random() < 0.5 ? -1 : 1;
+          if (sign === lastSign && run >= 2) sign = -sign;
+          run = sign === lastSign ? run + 1 : 1;
+          lastSign = sign;
+          r = sign * rand(12, 38);
+        }
+        el.style.setProperty('--r', r.toFixed(1) + 'deg');
+        el.style.setProperty('--y', rand(-7, 7).toFixed(1) + 'px');
+        el.style.setProperty('--x', rand(-2, 2).toFixed(1) + 'px');
+      });
+    }
+
+    function toggle() {
+      const toBefore = !quote.classList.contains('is-before');
+      if (toBefore) scatter();   // 每次切回 Before 都重新隨機
+      quote.classList.toggle('is-before', toBefore);
+      btn.setAttribute('aria-pressed', String(!toBefore));
+      btn.setAttribute('aria-label', toBefore ? 'INFORMATION（點擊整理文字）' : 'INFORMATION（點擊打散文字）');
+    }
+
+    scatter();   // 一開始是 Before（散亂）
+
+    // 用滑鼠拖曳框選時不切換：按下和放開的位置差超過 4px，或放開時已經選取了文字
+    let down = null;
+    btn.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+    btn.addEventListener('click', (e) => {
+      const dragged = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4;
+      const selected = String(getSelection()).trim() !== '';
+      down = null;
+      if (dragged || selected) return;
+      toggle();
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+  })();
+
+  // ── file 圖層：兩版各一個 Lottie；只播放目前顯示的那一版 ──
+  (function () {
+    const anims = ARTS.map((art) => lottie.loadAnimation({
+      container: art.querySelector('.file-anim'),
+      renderer: 'svg',
+      loop: true,
+      autoplay: false,
+      animationData: window.anim_file
+    }));
+    function sync() {
+      anims.forEach((a, i) => {
+        if (REDUCED) a.goToAndStop(0, true);
+        else if (isShown(ARTS[i])) a.play();
+        else a.pause();
+      });
+    }
+    matchMedia('(min-width: 768px)').addEventListener('change', sync);
+    sync();
+  })();
+
+  // ── icon 後方的遮線剪影 ──
+  document.querySelectorAll('.icon img').forEach((img) => {
+    const halo = img.cloneNode();
+    halo.classList.add('halo');
+    img.before(halo);
+  });
+
+  // ── 每一版插畫各自的：連線、跟隨、收合 ──
+  const REACH = 300;        // 滑鼠離物件多遠時達到最大位移（px）
+  const EASE = 0.15;        // 跟隨的平滑程度
+  const GATHER_MS = 900;    // 收合／展開動畫時間
+  const easeIn = (t) => t * t * t;
+  const NS = 'http://www.w3.org/2000/svg';
+  const restCenter = (el) => ({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2 });
+
+  const scenes = ARTS.map((art) => {
+    const hit = art.querySelector('.file-hit');
+    const icons = [...art.querySelectorAll('.icon')];
+    const svg = art.querySelector('.links');
+    const lines = icons.map(() => svg.appendChild(document.createElementNS(NS, 'line')));
+    const items = [
+      ...[...art.querySelectorAll('.eye')].map((el) => ({ el, max: 4, gather: false })),
+      // 有 data-reverse 的 icon 往滑鼠的反方向移動
+      ...icons.map((el) => ({ el, max: el.hasAttribute('data-reverse') ? -4 : 4, gather: true })),
+    ].map((f) => ({ ...f, tx: 0, ty: 0, x: 0, y: 0 }));
+    const s = { art, hit, icons, lines, items, p: 0, anim: null, gathered: false };
+
+    // 點 file：收合／展開（動畫中途再點也能接著反向）
+    hit.addEventListener('click', () => {
+      s.gathered = !s.gathered;
+      hit.setAttribute('aria-pressed', String(s.gathered));
+      hit.setAttribute('aria-label', s.gathered ? '把符號放回原位' : '把符號收進檔案');
+      const to = s.gathered ? 1 : 0;
+      s.anim = { from: s.p, to, start: performance.now(), dur: REDUCED ? 0 : GATHER_MS * Math.abs(to - s.p) };
+    });
+    return s;
+  });
+
+  // 滑鼠／手指位置
+  let pointer = null;
+  if (!REDUCED) {
+    const set = (e) => { pointer = { x: e.clientX, y: e.clientY }; };
+    window.addEventListener('pointermove', set, { passive: true });
+    window.addEventListener('pointerdown', set, { passive: true });
+    // 手機：手指放開就回原位；電腦：滑鼠離開視窗才回原位
+    window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') pointer = null; });
+    window.addEventListener('pointercancel', () => { pointer = null; });
+    document.documentElement.addEventListener('mouseleave', () => { pointer = null; });
+  }
+
+  function center(el, base) {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top };
+  }
+
+  (function tick(now) {
+    scenes.forEach((s) => {
+      if (!isShown(s.art)) return;
+      const base = s.art.getBoundingClientRect();
+      const hub = restCenter(s.hit);
+
+      if (s.anim) {
+        const t = s.anim.dur ? Math.min((now - s.anim.start) / s.anim.dur, 1) : 1;
+        s.p = s.anim.from + (s.anim.to - s.anim.from) * easeIn(t);
+        if (t === 1) s.anim = null;
+      }
+
+      s.items.forEach((f) => {
+        const c = restCenter(f.el);   // 靜止時的中心（不受擺動和位移影響）
+        if (pointer) {
+          const dx = pointer.x - base.left - c.x;
+          const dy = pointer.y - base.top - c.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const k = Math.min(dist / REACH, 1) * f.max / dist;
+          f.tx = dx * k; f.ty = dy * k;
+        } else {
+          f.tx = 0; f.ty = 0;
+        }
+        f.x += (f.tx - f.x) * EASE;
+        f.y += (f.ty - f.y) * EASE;
+        const ox = f.x + (f.gather ? (hub.x - c.x) * s.p : 0);
+        const oy = f.y + (f.gather ? (hub.y - c.y) * s.p : 0);
+        f.el.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
+      });
+
+      // 連線：icon 目前的中心 → file 圖層中心
+      const h = center(s.hit, base);
+      s.icons.forEach((el, i) => {
+        const p = center(el, base);
+        const ln = s.lines[i];
+        ln.setAttribute('x1', p.x.toFixed(2));
+        ln.setAttribute('y1', p.y.toFixed(2));
+        ln.setAttribute('x2', h.x.toFixed(2));
+        ln.setAttribute('y2', h.y.toFixed(2));
+      });
+    });
+    requestAnimationFrame(tick);
+  })(performance.now());
+</script>
+
+</body>
+</html>
